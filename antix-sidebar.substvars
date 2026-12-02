@@ -1,3 +1,0 @@
-shlibs:Depends=libc6 (>= 2.34), libcairo2 (>= 1.2.4), libcurl4 (>= 7.16.2), libgcc-s1 (>= 3.0), libglib2.0-0 (>= 2.65.1), libgtk-3-0 (>= 3.21.4), libpango-1.0-0 (>= 1.37.5), libpangocairo-1.0-0 (>= 1.14.0), libstdc++6 (>= 9), libx11-6, libxml2 (>= 2.7.4)
-misc:Depends=
-misc:Pre-Depends=

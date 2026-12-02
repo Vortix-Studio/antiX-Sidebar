@@ -1,0 +1,5 @@
+antix-sidebar (1.0.4) unstable; urgency=medium
+
+  * Initial Debian packaging.
+
+ -- Vortix Studio <vortix.studio@ik.me>  Wed, 18 Nov 2026 18:29:36 +0100

@@ -1,0 +1,23 @@
+app-id: io.github.Vortix-Studio.antiX-Sidebar
+runtime: org.gnome.Platform
+runtime-version: "50"
+sdk: org.gnome.Sdk
+command: antix-sidebar
+
+rename-desktop-file: antix-sidebar.desktop
+rename-icon: icon.svg
+
+finish-args:
+  - --share=ipc
+  - --socket=x11
+  - --share=network
+
+modules:
+  - name: antix-sidebar
+    buildsystem: cmake
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+    sources:
+      - type: git
+        url: https://github.com/Vortix-Studio/antiX-Sidebar.git
+        commit: 68021cdacd6138cdbb7f949ad4cc3123a80c3f1c

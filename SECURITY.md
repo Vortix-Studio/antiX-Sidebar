@@ -6,8 +6,8 @@ Security fixes are provided for the latest version of antiX-Sidebar.
 
 | Version | Supported |
 | ------- | --------- |
-| Latest  | Yes       |
-| Older versions | Yes |
+| v1.0.4  | Yes       |
+| v1.0.3 | Yes |
 
 ## Reporting a Vulnerability
 

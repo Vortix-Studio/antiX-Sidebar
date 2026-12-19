@@ -6,7 +6,7 @@
 #include <fstream>
 #include <filesystem>
 
-// Forward declarations per evitare inclusioni circolari
+// Forward declarations to avoid circular includes.
 class AudioControlWidget;
 class CalendarWidget;
 class WeatherWidget;

@@ -29,7 +29,7 @@ inline std::string get_effective_localedir()
     if (len != -1) {
         exe_path[len] = '\0';
         std::filesystem::path bin_dir = std::filesystem::path(exe_path).parent_path();
-        
+
         std::vector<std::filesystem::path> candidates = {
             bin_dir / "locale",
             bin_dir / ".." / "locale",
@@ -41,7 +41,8 @@ inline std::string get_effective_localedir()
         for (const auto& cand : candidates) {
             std::error_code ec;
             if (std::filesystem::is_directory(cand, ec)) {
-                // Verifichiamo se contiene almeno una cartella con antix-sidebar.mo
+                // Check whether it contains a language directory with a
+                // translation file for the configured gettext domain.
                 if (std::filesystem::exists(cand / "it" / "LC_MESSAGES" / (std::string(ANTIX_GETTEXT_DOMAIN) + ".mo"), ec) ||
                     std::filesystem::exists(cand / "es" / "LC_MESSAGES" / (std::string(ANTIX_GETTEXT_DOMAIN) + ".mo")) ||
                     std::filesystem::exists(cand / "de" / "LC_MESSAGES" / (std::string(ANTIX_GETTEXT_DOMAIN) + ".mo"))) {
@@ -51,7 +52,7 @@ inline std::string get_effective_localedir()
         }
     }
 
-    // Controlla percorsi standard di sistema
+    // Check standard system paths.
     const std::vector<std::string> sys_candidates = {
         "/usr/local/share/locale",
         LOCALEDIR,

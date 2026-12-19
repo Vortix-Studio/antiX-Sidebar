@@ -9,6 +9,7 @@
 #include <string>
 #include <libintl.h>
 #include <locale.h>
+#include <signal.h>
 
 #include "sidebar.h"
 #include "theme_manager.h"
@@ -28,7 +29,10 @@ static bool acquire_single_instance_lock()
     path += "/antix-sidebar.lock";
 
     lock_fd = open(path.c_str(), O_CREAT | O_RDWR, 0600);
-    return lock_fd < 0 || flock(lock_fd, LOCK_EX | LOCK_NB) == 0;
+    if (lock_fd < 0)
+        return false;
+
+    return flock(lock_fd, LOCK_EX | LOCK_NB) == 0;
 }
 
 static GdkRectangle get_work_area()
@@ -81,7 +85,7 @@ int main(int argc, char* argv[])
     gtk_init(&argc, &argv);
 
     if (!acquire_single_instance_lock()) {
-        g_printerr("antiX Sidebar e' gia' in esecuzione. Esco.\n");
+        g_printerr("antiX Sidebar is already running, or the lock could not be acquired. Exiting.\n");
         return 0;
     }
 
@@ -93,7 +97,7 @@ int main(int argc, char* argv[])
 
     sidebar = Sidebar::create(get_work_area(), false);
     if (!sidebar || !sidebar->window) {
-        g_printerr("Errore fatale: impossibile creare la finestra\n");
+        g_printerr("Fatal error: unable to create the window.\n");
         return 1;
     }
 

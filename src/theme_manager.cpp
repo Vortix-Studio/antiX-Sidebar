@@ -77,7 +77,7 @@ std::string ThemeManager::themes_dir()
     const char* env = std::getenv("ANTIX_SIDEBAR_THEMES_DIR");
 
     if (env && *env && fs::exists(env) && fs::is_directory(env)) {
-        g_debug("theme_manager: directory temi da env: %s", env);
+        g_debug("theme_manager: theme directory from environment: %s", env);
         return env;
     }
 
@@ -93,13 +93,13 @@ std::string ThemeManager::themes_dir()
 
     for (const auto& path : candidates) {
         if (fs::exists(path) && fs::is_directory(path)) {
-            g_debug("theme_manager: directory temi trovata: %s",
+            g_debug("theme_manager: found theme directory: %s",
                     path.c_str());
             return path;
         }
     }
 
-    g_warning("theme_manager: nessuna directory temi trovata");
+    g_warning("theme_manager: no theme directory found");
     return exe_dir;
 }
 
@@ -113,9 +113,9 @@ bool ThemeManager::apply_css_file(const std::string& css_path)
 
     if (!gtk_css_provider_load_from_path(
             provider, css_path.c_str(), &error)) {
-        g_warning("theme_manager: impossibile caricare %s: %s",
+        g_warning("theme_manager: failed to load %s: %s",
                   css_path.c_str(),
-                  error ? error->message : "errore sconosciuto");
+                  error ? error->message : "unknown error");
 
         g_clear_error(&error);
         g_object_unref(provider);
@@ -141,7 +141,7 @@ bool ThemeManager::apply_css_file(const std::string& css_path)
     g_active_provider = provider;
     g_detached = false;
 
-    g_debug("theme_manager: CSS applicato: %s", css_path.c_str());
+    g_debug("theme_manager: applied CSS: %s", css_path.c_str());
     return true;
 }
 
@@ -201,7 +201,7 @@ void ThemeManager::save_theme_id(const std::string& theme_id)
     fs::create_directories(fs::path(path).parent_path(), ec);
 
     if (ec) {
-        g_warning("theme_manager: impossibile creare la directory config: %s",
+        g_warning("theme_manager: failed to create config directory: %s",
                   ec.message().c_str());
         return;
     }
@@ -270,7 +270,7 @@ ThemeManager::get_available_themes()
             g_cached_themes.push_back(std::move(info));
         }
     } catch (const std::exception& e) {
-        g_warning("theme_manager: errore nella scansione dei temi: %s",
+        g_warning("theme_manager: error scanning themes: %s",
                   e.what());
     }
 
@@ -345,12 +345,12 @@ std::string ThemeManager::current_language()
 
     std::string code(lang);
 
-    // Rimuove il suffisso di codifica (es. "it_IT.UTF-8" -> "it_IT")
+    // Remove the encoding suffix (e.g. "it_IT.UTF-8" -> "it_IT").
     const size_t dot = code.find('.');
     if (dot != std::string::npos)
         code.resize(dot);
 
-    // Prima prova il codice completo (es. "pt_BR"), poi solo la lingua ("pt")
+    // Try the full locale code first (e.g. "pt_BR"), then the language only ("pt").
     static const std::vector<std::string> supported = {
         "it", "fr", "de", "es", "pt", "nl", "pl", "ru", "uk", "ja"
     };

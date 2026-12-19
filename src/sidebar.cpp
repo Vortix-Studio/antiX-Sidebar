@@ -39,8 +39,8 @@ static int safe_stoi(const std::string& s, int fallback = 0)
 // Locale / gettext
 // ═══════════════════════════════════════════════════════════════════════════
 
-// Contatore interno di glibc per invalidare la cache dei cataloghi gettext
-// quando si cambia LANGUAGE a runtime.
+// Internal glibc counter to invalidate the gettext catalog cache
+// when LANGUAGE is changed at runtime.
 #if defined(__GLIBC__)
 extern "C" int _nl_msg_cat_cntr;
 #endif
@@ -57,11 +57,11 @@ static void set_locale(const std::string& lang)
         initialized = true;
     }
 
-    // Se LC_ALL o LC_MESSAGES è impostato su "C" o "POSIX", GNU gettext ignora $LANGUAGE.
-    // Garantiamo che non blocchi la selezione della lingua.
+    // If LC_ALL or LC_MESSAGES is set to "C" or "POSIX", GNU gettext ignores $LANGUAGE.
+    // We make sure it does not block language selection.
     unsetenv("LC_ALL");
 
-    // LANGUAGE guida la scelta dei cataloghi gettext.
+    // LANGUAGE drives the choice of gettext catalogs.
     setenv("LANGUAGE", lang.c_str(), 1);
     setlocale(LC_MESSAGES, "");
     setlocale(LC_ALL, "");
@@ -72,7 +72,7 @@ static void set_locale(const std::string& lang)
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// Accessori widget
+// Widget accessors
 // ═══════════════════════════════════════════════════════════════════════════
 
 GtkWidget* Sidebar::audio_widget() const
@@ -96,7 +96,7 @@ GtkWidget* Sidebar::news_widget() const
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// Riordino widget
+// Widget reordering
 // ═══════════════════════════════════════════════════════════════════════════
 
 void Sidebar::apply_widget_order(const int order[4])
@@ -129,10 +129,10 @@ void Sidebar::apply_widget_order(const int order[4])
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// Costanti
+// Constants
 // ═══════════════════════════════════════════════════════════════════════════
 
-static constexpr int SIDEBAR_WIDTH_INITIAL = 190;   // ◄── MODIFICA: era 230
+static constexpr int SIDEBAR_WIDTH_INITIAL = 190;   // ◄── CHANGE: was 230
 static constexpr int SIDEBAR_WIDTH_MIN     = 140;
 static constexpr int SIDEBAR_WIDTH_MAX     = 560;
 static constexpr int GRIP_WIDTH            = 6;
@@ -140,13 +140,13 @@ static constexpr int GRIP_WIDTH            = 6;
 static constexpr int COMPACT_THRESHOLD = 175;
 static constexpr int WIDE_THRESHOLD    = 330;
 
-static constexpr int INNER_BORDER_WIDTH = 8;        // ◄── MODIFICA: era 12
-static constexpr int CHILD_SPACING      = 4;        // ◄── MODIFICA: era 6
+static constexpr int INNER_BORDER_WIDTH = 8;        // ◄── CHANGE: was 12
+static constexpr int CHILD_SPACING      = 4;        // ◄── CHANGE: was 6
 
 static constexpr guint ABOVE_GUARD_INTERVAL_MS = 30000;
 static constexpr guint CLOSE_UNMAP_DELAY_MS    = 1000;
 
-// Lingue disponibili nel menù a tendina
+// Languages available in the drop-down menu
 static const struct { const char* id; const char* name; } LANGS[] = {
     { "it", "Italiano"   },
     { "en", "English"    },
@@ -162,7 +162,7 @@ static const struct { const char* id; const char* name; } LANGS[] = {
 };
 
 // ═══════════════════════════════════════════════════════════════════════════
-// Cache Atom X11
+// X11 Atom cache
 // ═══════════════════════════════════════════════════════════════════════════
 
 struct AtomCache {
@@ -186,7 +186,7 @@ struct AtomCache {
 static AtomCache g_atoms;
 
 // ═══════════════════════════════════════════════════════════════════════════
-// Helper X11 / finestra
+// X11 / window helpers
 // ═══════════════════════════════════════════════════════════════════════════
 
 static void pack_top(GtkBox* box, GtkWidget* child, guint pad)
@@ -205,11 +205,11 @@ static int current_window_width(GtkWidget* window)
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// Gestione focus
+// Focus handling
 // ═══════════════════════════════════════════════════════════════════════════
 
-// Un widget merita il focus di tastiera solo se è interagibile.
-// Tutto il resto (contenitori, etichette, box) non lo prende mai.
+// A widget deserves keyboard focus only if it is interactive.
+// Everything else (containers, labels, boxes) never takes it.
 static bool focusable_by_type(GtkWidget* w)
 {
     return GTK_IS_BUTTON(w)          ||
@@ -389,7 +389,7 @@ void Sidebar::update_layout_classes(int width)
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// Persistenza layout
+// Layout persistence
 // ═══════════════════════════════════════════════════════════════════════════
 
 std::string Sidebar::layout_path() const
@@ -407,14 +407,14 @@ void Sidebar::save_layout()
     std::error_code ec;
     fs::create_directories(fs::path(path).parent_path(), ec);
     if (ec) {
-        g_warning("sidebar: impossibile creare directory config: %s",
+        g_warning("sidebar: failed to create config directory: %s",
                   ec.message().c_str());
         return;
     }
 
     std::ofstream file(path);
     if (!file.is_open()) {
-        g_warning("sidebar: impossibile salvare layout in %s", path.c_str());
+        g_warning("sidebar: failed to save layout to %s", path.c_str());
         return;
     }
 
@@ -446,7 +446,7 @@ void Sidebar::save_layout()
     }
     g_list_free(children);
 
-    g_debug("sidebar: layout salvato in %s", path.c_str());
+    g_debug("sidebar: layout saved to %s", path.c_str());
 }
 
 void Sidebar::load_layout()
@@ -454,7 +454,7 @@ void Sidebar::load_layout()
     std::string path = layout_path();
     std::ifstream file(path);
     if (!file.is_open()) {
-        g_debug("sidebar: nessun layout salvato, uso default");
+        g_debug("sidebar: no saved layout found, using default");
         return;
     }
 
@@ -535,11 +535,11 @@ void Sidebar::load_layout()
     if (saved_width >= SIDEBAR_WIDTH_MIN && saved_width <= SIDEBAR_WIDTH_MAX)
         current_width = saved_width;
 
-    g_debug("sidebar: layout caricato da %s", path.c_str());
+    g_debug("sidebar: layout loaded from %s", path.c_str());
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// Costruzione UI
+// UI construction
 // ═══════════════════════════════════════════════════════════════════════════
 
 GtkWidget* Sidebar::make_separator()
@@ -614,7 +614,7 @@ GtkWidget* Sidebar::make_resize_grip()
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// Chiusura
+// Closing
 // ═══════════════════════════════════════════════════════════════════════════
 
 static gboolean finish_close(gpointer data)
@@ -668,6 +668,9 @@ static gboolean above_guard_tick(gpointer data)
     if (!self || !self->window || !GTK_IS_WIDGET(self->window))
         return G_SOURCE_REMOVE;
 
+    if (!gtk_widget_get_visible(self->window))
+        return G_SOURCE_CONTINUE;
+
     GdkWindow* gw = gtk_widget_get_window(self->window);
     if (!gw) return G_SOURCE_CONTINUE;
 
@@ -679,7 +682,7 @@ static gboolean above_guard_tick(gpointer data)
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// Tema
+// Theme
 // ═══════════════════════════════════════════════════════════════════════════
 
 void Sidebar::apply_theme(const std::string& theme_id)
@@ -697,7 +700,7 @@ void Sidebar::apply_css_file(const char* path)
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// Lingua
+// Language
 // ═══════════════════════════════════════════════════════════════════════════
 
 void Sidebar::apply_language()
@@ -717,8 +720,32 @@ void Sidebar::apply_language()
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// Dialogo personalizzazione
+// Customization dialog
 // ═══════════════════════════════════════════════════════════════════════════
+
+static void install_keyboard_nav_focus(GtkWidget* window)
+{
+    if (!window)
+        return;
+
+    gtk_widget_add_events(window, GDK_KEY_PRESS_MASK | GDK_BUTTON_PRESS_MASK);
+
+    g_signal_connect(window, "key-press-event",
+        G_CALLBACK(+[](GtkWidget* w, GdkEventKey* ev, gpointer) -> gboolean {
+            if (ev->keyval == GDK_KEY_Tab || ev->keyval == GDK_KEY_ISO_Left_Tab) {
+                GtkStyleContext* ctx = gtk_widget_get_style_context(w);
+                gtk_style_context_add_class(ctx, "keyboard-nav");
+            }
+            return FALSE;
+        }), nullptr);
+
+    g_signal_connect(window, "button-press-event",
+        G_CALLBACK(+[](GtkWidget* w, GdkEventButton*, gpointer) -> gboolean {
+            GtkStyleContext* ctx = gtk_widget_get_style_context(w);
+            gtk_style_context_remove_class(ctx, "keyboard-nav");
+            return FALSE;
+        }), nullptr);
+}
 
 void Sidebar::on_customize(GtkButton*, gpointer data)
 {
@@ -737,13 +764,14 @@ void Sidebar::on_customize(GtkButton*, gpointer data)
         nullptr);
 
     gtk_widget_set_name(dialog, "dialog-window");
+    install_keyboard_nav_focus(dialog);
 
     GtkWidget* content = gtk_dialog_get_content_area(GTK_DIALOG(dialog));
     GtkWidget* box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
     gtk_container_set_border_width(GTK_CONTAINER(box), 12);
     gtk_container_add(GTK_CONTAINER(content), box);
 
-    // ── Lingua ──────────────────────────────────────────────────────────────
+    // ── Language ────────────────────────────────────────────────────────────
     gtk_box_pack_start(
         GTK_BOX(box),
         gtk_label_new(_("Language")),
@@ -759,7 +787,7 @@ void Sidebar::on_customize(GtkButton*, gpointer data)
             lang.name);
     }
 
-    // Se la lingua salvata non è tra quelle offerte, ripiega su "it"
+    // If the saved language is not among the offered ones, fall back to "it"
     if (!gtk_combo_box_set_active_id(
             GTK_COMBO_BOX(language_combo), self->language.c_str()))
         gtk_combo_box_set_active_id(
@@ -767,7 +795,7 @@ void Sidebar::on_customize(GtkButton*, gpointer data)
 
     gtk_box_pack_start(GTK_BOX(box), language_combo, FALSE, FALSE, 0);
 
-    // ── Tema CSS ────────────────────────────────────────────────────────────
+    // ── CSS theme ───────────────────────────────────────────────────────────
     gtk_box_pack_start(
         GTK_BOX(box),
         gtk_label_new(_("Sidebar Theme (CSS)")),
@@ -814,7 +842,7 @@ void Sidebar::on_customize(GtkButton*, gpointer data)
         }),
         css_button);
 
-    // ── Widget: visibilità e ordine ─────────────────────────────────────────
+    // ── Widgets: visibility and order ───────────────────────────────────────
     gtk_box_pack_start(
         GTK_BOX(box),
         gtk_label_new(_("Visible widgets and order")),
@@ -917,7 +945,7 @@ void Sidebar::on_customize(GtkButton*, gpointer data)
             row);
     }
 
-    // ── Scelta file CSS custom ──────────────────────────────────────────────
+    // ── Custom CSS file selection ───────────────────────────────────────────
     g_signal_connect(
         css_button, "clicked",
         G_CALLBACK(+[](GtkButton*, gpointer user_data) {
@@ -927,14 +955,13 @@ void Sidebar::on_customize(GtkButton*, gpointer data)
                 g_object_get_data(G_OBJECT(dlg), "sidebar-instance"));
 
             if (!sb) {
-                g_warning("sidebar: impossibile recuperare Sidebar dal dialogo");
+                g_warning("sidebar: failed to retrieve Sidebar from dialog");
                 return;
             }
 
             static gchar* last_path = nullptr;
 
-            // Sospende il tema CSS della sidebar: il file chooser
-            // torna al tema di sistema.
+            // Suspend sidebar CSS theme so the file chooser uses the system theme.
             ThemeManager::detach_screen_provider();
 
             GtkWidget* chooser = gtk_file_chooser_dialog_new(
@@ -972,11 +999,11 @@ void Sidebar::on_customize(GtkButton*, gpointer data)
 
             gtk_widget_destroy(chooser);
 
-            // Ripristina il tema CSS della sidebar
+            // Restore sidebar CSS theme
             ThemeManager::reattach_screen_provider();
 
             if (path) {
-                g_debug("sidebar: CSS selezionato: %s", path);
+                g_debug("sidebar: selected CSS: %s", path);
 
                 g_free(last_path);
                 last_path = g_strdup(path);
@@ -1056,12 +1083,12 @@ void Sidebar::on_customize(GtkButton*, gpointer data)
                     g_object_get_data(G_OBJECT(dialog), "selected-css-path"));
                 if (css_path) {
                     self->apply_css_file(css_path);
-                    g_message("CSS applicato da file: %s", css_path);
+                    g_message("Applied CSS from file: %s", css_path);
                 }
             } else {
                 self->apply_theme(chosen_theme);
                 ThemeManager::save_theme_id(chosen_theme);
-                g_message("Tema CSS integrato applicato: %s", chosen_theme);
+                g_message("Applied built-in CSS theme: %s", chosen_theme);
             }
         }
 
@@ -1072,7 +1099,7 @@ void Sidebar::on_customize(GtkButton*, gpointer data)
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// Creazione finestra
+// Window creation
 // ═══════════════════════════════════════════════════════════════════════════
 
 Sidebar* Sidebar::create(GdkRectangle work_area, bool struts_enabled)
@@ -1096,13 +1123,13 @@ Sidebar* Sidebar::create(GdkRectangle work_area, bool struts_enabled)
     gtk_window_set_type_hint(GTK_WINDOW(sb->window), GDK_WINDOW_TYPE_HINT_UTILITY);
     gtk_window_stick(GTK_WINDOW(sb->window));
 
-    // ◄── MODIFICA: niente focus al momento del mapping
+    // ◄── CHANGE: no focus at mapping time
     gtk_window_set_focus_on_map(GTK_WINDOW(sb->window), FALSE);
 
-    // ◄── MODIFICA: la finestra non accetta il focus del WM affatto.
-    // Se vuoi poter usare la tastiera sulla sidebar (es. navigare
-    // i controlli audio con Tab/frecce), COMMENTA questa riga: il
-    // focus_on_map(FALSE) qui sopra resta comunque attivo.
+    // ◄── CHANGE: the window does not accept WM focus at all.
+    // If you want to use the keyboard on the sidebar (e.g. navigating
+    // audio controls with Tab/arrows), COMMENT OUT this line: the
+    // focus_on_map(FALSE) above remains active anyway.
     gtk_window_set_accept_focus(GTK_WINDOW(sb->window), FALSE);
 
     gtk_window_set_default_size(GTK_WINDOW(sb->window),
@@ -1124,7 +1151,7 @@ Sidebar* Sidebar::create(GdkRectangle work_area, bool struts_enabled)
     sb->inner = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
     gtk_widget_set_name(sb->inner, "sidebar-inner");
     gtk_container_set_border_width(GTK_CONTAINER(sb->inner),
-                                   INNER_BORDER_WIDTH);   // ◄── MODIFICA
+                                   INNER_BORDER_WIDTH);   // ◄── CHANGE
 
     GtkWidget* hdr = sb->make_header();
     pack_top(GTK_BOX(sb->inner), hdr, 0);
@@ -1143,48 +1170,48 @@ Sidebar* Sidebar::create(GdkRectangle work_area, bool struts_enabled)
         g_object_set_data(G_OBJECT(sb->customize_btn), "sidebar-instance", sb);
     }
 
-    // ── Widget Audio ────────────────────────────────────────────────────────
+    // ── Audio widget ────────────────────────────────────────────────────────
     try {
         sb->audio = AudioControlWidget::create();
         if (sb->audio)
             pack_top(GTK_BOX(sb->inner), sb->audio->widget(),
-                     CHILD_SPACING);                          // ◄── MODIFICA
+                     CHILD_SPACING);                          // ◄── CHANGE
     } catch (...) {
-        g_warning("sidebar: AudioControlWidget::create() ha lanciato un'eccezione");
+        g_warning("sidebar: AudioControlWidget::create() threw an exception");
     }
 
-    // ── Widget Calendario ───────────────────────────────────────────────────
+    // ── Calendar widget ─────────────────────────────────────────────────────
     try {
         sb->calendar = CalendarWidget::create();
         if (sb->calendar)
             pack_top(GTK_BOX(sb->inner), sb->calendar->get_container(),
-                     CHILD_SPACING);                          // ◄── MODIFICA
+                     CHILD_SPACING);                          // ◄── CHANGE
     } catch (...) {
-        g_warning("sidebar: CalendarWidget::create() ha lanciato un'eccezione");
+        g_warning("sidebar: CalendarWidget::create() threw an exception");
     }
 
-    // ── Widget Meteo ────────────────────────────────────────────────────────
+    // ── Weather widget ──────────────────────────────────────────────────────
     try {
         sb->weather = WeatherWidget::new_widget();
         if (sb->weather)
             pack_top(GTK_BOX(sb->inner), sb->weather->get_container(),
-                     CHILD_SPACING);                          // ◄── MODIFICA
+                     CHILD_SPACING);                          // ◄── CHANGE
     } catch (...) {
-        g_warning("sidebar: WeatherWidget::new_widget() ha lanciato un'eccezione");
+        g_warning("sidebar: WeatherWidget::new_widget() threw an exception");
     }
 
-    // ── Widget Notizie ──────────────────────────────────────────────────────
+    // ── News widget ─────────────────────────────────────────────────────────
     try {
         sb->news = NewsWidget::create();
         if (sb->news)
             pack_top(GTK_BOX(sb->inner), sb->news->get_widget(),
-                     CHILD_SPACING);                          // ◄── MODIFICA
+                     CHILD_SPACING);                          // ◄── CHANGE
     } catch (...) {
-        g_warning("sidebar: NewsWidget::create() ha lanciato un'eccezione");
+        g_warning("sidebar: NewsWidget::create() threw an exception");
     }
 
-    // ◄── MODIFICA: applica la policy di focus a TUTTI i figli di inner,
-    // ricorsivamente, compresi i widget audio e i discendenti dei container.
+    // ◄── CHANGE: apply the focus policy to ALL children of inner,
+    // recursively, including audio widgets and container descendants.
     restrict_focus_recursive(GTK_WIDGET(sb->inner));
 
     gtk_container_add(GTK_CONTAINER(scroll), sb->inner);
@@ -1193,6 +1220,7 @@ Sidebar* Sidebar::create(GdkRectangle work_area, bool struts_enabled)
     gtk_box_pack_start(GTK_BOX(root), scroll, TRUE, TRUE, 0);
     gtk_box_pack_start(GTK_BOX(root), sb->grip, FALSE, FALSE, 0);
     gtk_container_add(GTK_CONTAINER(sb->window), root);
+    install_keyboard_nav_focus(sb->window);
 
     g_signal_connect_after(sb->window, "realize",
         G_CALLBACK(+[](GtkWidget* w, gpointer data) {
@@ -1245,17 +1273,17 @@ Sidebar* Sidebar::create(GdkRectangle work_area, bool struts_enabled)
 
     gtk_widget_show_all(sb->window);
 
-    // ◄── MODIFICA: show_all può rimettere can_focus sui widget appena
-    // visibili, quindi riapplichiamo la policy di focus DOPO show_all.
+    // ◄── CHANGE: show_all may set can_focus back on newly visible
+    // widgets, so we reapply the focus policy AFTER show_all.
     restrict_focus_recursive(GTK_WIDGET(sb->inner));
 
-    // Carica layout salvato DOPO show_all: l'ordine e la visibilità
-    // vengono applicati su widget già costruiti. load_layout() usa
-    // set_no_show_all(TRUE) per impedire a future show_all di riaprirli.
+    // Load saved layout AFTER show_all: order and visibility
+    // are applied on already-built widgets. load_layout() uses
+    // set_no_show_all(TRUE) to prevent future show_all from showing them again.
     sb->load_layout();
     sb->apply_language();
 
-    // Riapplica larghezza caricata se diversa dall'iniziale
+    // Reapply loaded width if different from the initial one
     if (sb->current_width != SIDEBAR_WIDTH_INITIAL) {
         gtk_window_resize(GTK_WINDOW(sb->window),
                           sb->current_width, sb->work_area.height);

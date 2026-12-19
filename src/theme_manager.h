@@ -12,43 +12,43 @@
 class ThemeManager {
 public:
     struct ThemeInfo {
-        std::string id;    // nome file senza estensione (es. "dark-navy")
-        std::string path;  // percorso completo del file .css
-        std::string name;  // nome leggibile, estratto dal primo commento CSS
+        std::string id;    // Filename without the extension (e.g. "dark-navy")
+        std::string path;  // Full path to the .css file
+        std::string name;  // Human-readable name, extracted from the first CSS comment
     };
 
-    // Directory dei temi: env ANTIX_SIDEBAR_THEMES_DIR, poi percorsi
-    // relativi all'eseguibile, poi percorsi di sistema.
+    // Theme directories: ANTIX_SIDEBAR_THEMES_DIR environment variable,
+    // then paths relative to the executable, followed by system paths.
     static std::string themes_dir();
 
-    // Applica un file CSS a livello di screen (tutte le finestre del
-    // processo). Sostituisce il tema precedente senza accumularlo.
+    // Apply a CSS file at screen level (to all windows in the process).
+    // Replaces the previous theme without accumulating providers.
     static bool apply_css_file(const std::string& css_path);
 
-    // Applica un tema per id; vuoto = tema salvato, poi default.
+    // Apply a theme by ID; an empty ID uses the saved theme, then the default.
     static bool apply_theme(const std::string& theme_id);
 
     static const std::vector<ThemeInfo>& get_available_themes();
     static std::string get_default_theme_id();
     static std::string get_current_theme_id();
 
-    // Sospensione temporanea del tema a livello di screen.
-    // Utile per mostrare GtkFileChooser e dialoghi con il tema
-    // di sistema: detach stacca il provider attivo, reattach
-    // lo riattacca. Entrambi sono idempotenti.
+    // Temporarily suspend the screen-level theme.
+    // Useful for displaying GtkFileChooser and dialogs with the system theme:
+    // detach removes the active provider, and reattach adds it back.
+    // Both methods are idempotent.
     static void detach_screen_provider();
     static void reattach_screen_provider();
     static bool provider_detached();
 
-    // Persistenza dell'id tema (~/.config/antix-sidebar/theme.conf)
+    // Persist the theme ID (~/.config/antix-sidebar/theme.conf).
     static std::string load_saved_theme_id();
     static void        save_theme_id(const std::string& theme_id);
 
-    // Lingua corrente derivata da $LANG ("it", "en", ...)
+    // Current language derived from $LANG ("it", "en", ...).
     static std::string current_language();
 
 private:
-    // Nessuna istanza: la classe è tutta statica.
+    // No instances: this class is entirely static.
     ThemeManager() = delete;
 
     static std::string extract_theme_name(const std::string& css_raw);

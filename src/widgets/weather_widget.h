@@ -2,6 +2,7 @@
 #define WEATHER_WIDGET_H
 
 #include <gtk/gtk.h>
+
 #include <atomic>
 #include <memory>
 #include <string>
@@ -12,8 +13,7 @@ class WeatherWidget {
 public:
     static WeatherWidget* new_widget();
 
-    GtkWidget* get_container() const
-    {
+    GtkWidget* get_container() const {
         return container;
     }
 
@@ -23,8 +23,8 @@ public:
     void render_status_label();
     void free_resources();
 
-    // Stato corrente del pannello: serve a set_language() per
-    // riscrivere lbl_condition con il testo giusto nella nuova lingua.
+    // Current panel state. set_language() uses this to update
+    // lbl_condition with the appropriate text for the selected language.
     enum class Status {
         Waiting,
         Loading,
@@ -34,13 +34,13 @@ public:
         Error
     };
 
-    // Accessibili anche alle callback libere in weather_widget.cpp.
+    // These members are also accessed by free callbacks in weather_widget.cpp.
     GtkWidget* container = nullptr;
     std::string language = "it";
     std::string current_city;
     Status status = Status::Waiting;
-    std::string last_condition;   // condizione breve (es. "Sereno")
-    std::string last_detail;      // riga completa per lbl_condition
+    std::string last_condition;  // Short condition, e.g. "Clear".
+    std::string last_detail;     // Full text displayed in lbl_condition.
 
 private:
     WeatherWidget() = default;
@@ -49,25 +49,25 @@ private:
     void render_temperature_labels();
     void update_header_title();
 
-    // Layout come da mockup:
-    //  [Meteo                        📍 ↻]
-    //  [icona grande | 18°C / condizione / ↑↓]
-    //  ─────────────────────────────────────────
-    //  [📍 Roma, IT]  ← solo indicativa
-    GtkWidget* lbl_title     = nullptr;   // titolo "Meteo" nell'header
-    GtkWidget* lbl_temp      = nullptr;
-    GtkWidget* lbl_hi_lo     = nullptr;   // riga ↑ max ↓ min
+    // Layout based on the mockup:
+    //  [Weather                       📍 ↻]
+    //  [large icon | 18°C / condition / ↑↓]
+    //  ─────────────────────────────────────
+    //  [📍 Rome, IT]  (for display only)
+    GtkWidget* lbl_title = nullptr;      // Header title, e.g. "Weather".
+    GtkWidget* lbl_temp = nullptr;
+    GtkWidget* lbl_hi_lo = nullptr;      // High/low row.
     GtkWidget* lbl_condition = nullptr;
-    GtkWidget* lbl_emoji     = nullptr;
-    //GtkWidget* lbl_location  = nullptr;   // testo della riga città in basso
-    //GtkWidget* city_row      = nullptr;   // box indicativo (pin + città)
-    GtkWidget* btn_refresh   = nullptr;   // pulsante ↻
-    GtkWidget* btn_city      = nullptr;   // pulsante 📍
+    GtkWidget* lbl_emoji = nullptr;
+    // GtkWidget* lbl_location = nullptr; // City name displayed in the bottom row.
+    // GtkWidget* city_row = nullptr;     // Display-only box containing the pin and city.
+    GtkWidget* btn_refresh = nullptr;    // Refresh button.
+    GtkWidget* btn_city = nullptr;       // Location button.
 
-    // Dati derivati dalla risposta meteo
-    bool   has_hi_lo = false;
-    double temp_hi   = 0.0;
-    double temp_lo   = 0.0;
+    // Values derived from the weather response.
+    bool has_hi_lo = false;
+    double temp_hi = 0.0;
+    double temp_lo = 0.0;
     double last_temp = 0.0;
 
     OpenMeteoClient client;

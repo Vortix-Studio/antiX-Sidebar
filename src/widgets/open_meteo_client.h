@@ -9,7 +9,7 @@
 struct WeatherData {
     bool valid = false;
 
-    std::string raw_text;     // riga formattata di wttr.in, pronta per la UI
+    std::string raw_text;     // Formatted wttr.in line, ready for the UI.
     std::string location;     // %l
     std::string emoji;        // %c
     std::string condition;    // %C
@@ -30,7 +30,8 @@ struct WeatherData {
 
 class OpenMeteoClient {
 public:
-    using Callback = std::function<void(const WeatherData& data, const std::string& error)>;
+    using Callback =
+        std::function<void(const WeatherData& data, const std::string& error)>;
 
     OpenMeteoClient();
     ~OpenMeteoClient();
@@ -39,7 +40,7 @@ public:
     void cancel();
     bool busy() const;
 
-    // mappa condizione (testo %C o emoji %c) -> icona della sidebar
+    // Map a condition (%C text or %c emoji) to a sidebar icon.
     static std::string condition_to_icon(const std::string& condition,
                                          const std::string& emoji = "");
 
@@ -48,6 +49,7 @@ private:
         std::atomic<bool> busy{false};
         std::atomic<bool> cancelled{false};
     };
+
     std::shared_ptr<SharedState> m_state;
 };
 

@@ -9,17 +9,17 @@ class CalendarWidget {
 public:
     struct Event {
         std::string summary;
-        std::string source;     // nome del calendario di origine
+        std::string source;     // Name of the source calendar.
         std::string description;
         int year;
         int month;
         int day;
-        int hour = 0;           // validi se has_time
+        int hour = 0;           // Used when has_time is true.
         int minute = 0;
-        bool has_time = false;  // DTSTART con orario (T...)
+        bool has_time = false;  // DTSTART includes a time (T...).
     };
 
-    static CalendarWidget* create(); 
+    static CalendarWidget* create();
 
     GtkWidget* get_widget() const { return container; }
     GtkWidget* get_container() const { return container; }
@@ -66,9 +66,9 @@ private:
     GtkWidget* btn_calendars = nullptr;
     GtkWidget* lbl_month = nullptr;
     GtkWidget* lbl_hint = nullptr;
-    GtkWidget* grid = nullptr; // sostituisce GtkCalendar
+    GtkWidget* grid = nullptr; // Replaces GtkCalendar.
 
-    // Mese visibile e giorno selezionato (0 = nessuno)
+    // Visible month and selected day (0 means no day is selected).
     int view_year = 0;
     int view_month = 0; // 0-11
     int selected_day = 0;
@@ -79,4 +79,4 @@ private:
     bool download_in_progress = false;
 };
 
-#endif
+#endif // CALENDAR_WIDGET_H

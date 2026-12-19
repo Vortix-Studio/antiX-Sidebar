@@ -12,10 +12,11 @@ struct NewsItem {
     std::string time;
     std::string url;
 };
- 
+
 class NewsWidget {
 public:
     struct SharedState;
+
     void set_language(const std::string& lang);
     std::string language = "it";
 
@@ -44,4 +45,4 @@ private:
     std::shared_ptr<SharedState> state;
 };
 
-#endif
+#endif // NEWS_WIDGET_H

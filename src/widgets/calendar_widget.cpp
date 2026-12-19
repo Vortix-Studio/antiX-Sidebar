@@ -20,7 +20,7 @@ static const char* MONTH_MSGIDS[12] = {
     N_("September"), N_("October"), N_("November"), N_("December")
 };
 
-// Prima Settimana che inizia col lunedì
+// Week starts on Monday
 static const char* WEEKDAY_MSGIDS[7] = {
     N_("Mon"), N_("Tue"), N_("Wed"), N_("Thu"), N_("Fri"), N_("Sat"), N_("Sun")
 };
@@ -29,7 +29,7 @@ namespace {
 
 struct DownloadTask {
     CalendarWidget* widget;
-    std::vector<std::pair<std::string, std::string>> sources; // (nome, url)
+    std::vector<std::pair<std::string, std::string>> sources; // (name, url)
     std::vector<CalendarWidget::Event> events;
 };
 
@@ -54,9 +54,12 @@ GtkWidget* make_icon_button(const char* icon_name, const char* tooltip)
 {
     GtkWidget* btn = gtk_button_new_from_icon_name(icon_name, GTK_ICON_SIZE_BUTTON);
     gtk_widget_set_name(btn, "calendar-icon-btn");
-    // Anche come classe: alcuni temi rispettano solo i selettori di classe
+    // Also add the class: some themes only honour class selectors
     gtk_style_context_add_class(
         gtk_widget_get_style_context(btn), "calendar-icon-btn");
+    // Needed by gtk_dialog_set_default_response(): without it GTK warns in
+    // gtk_dialog_map() -> gtk_widget_grab_default()
+    gtk_widget_set_can_default(btn, TRUE);
     gtk_widget_set_tooltip_text(btn, tooltip);
     return btn;
 }
@@ -71,8 +74,8 @@ void install_icon_css()
     GtkCssProvider* provider = gtk_css_provider_new();
     gtk_css_provider_load_from_data(
         provider,
-        // Icone symbolic: il colore viene dal "color" del contesto.
-        // Doppio selettore (nome e classe) + image interna per massima compatibilità
+        // Symbolic icons take their colour from the context "color".
+        // Double selector (name and class) + inner image for maximum compatibility
         "#calendar-icon-btn, .calendar-icon-btn { color: #ffffff; }\n"
         "#calendar-icon-btn image, .calendar-icon-btn image\n"
         "{ color: #ffffff; -gtk-icon-shadow: none; }\n",
@@ -126,13 +129,13 @@ std::string unescape_ics_text(std::string value)
     return result;
 }
 
-// Distruttore compatibile con GClosureNotify: firma esatta, nessun cast
+// Destructor matching GClosureNotify: exact signature, no cast
 void free_source_row(gpointer data, GClosure*)
 {
     g_free(data);
 }
 
-// Prima lettera (UTF-8) dell'abbreviazione tradotta: "Lun" -> "L"
+// First (UTF-8) letter of the translated abbreviation: "Mon" -> "M"
 std::string weekday_initial(int i)
 {
     const char* abbr = _(WEEKDAY_MSGIDS[i]);
@@ -142,8 +145,9 @@ std::string weekday_initial(int i)
     return std::string(abbr, static_cast<size_t>(end - abbr));
 }
 
-// Gestisce DTSTART;VALUE=DATE:20261109 e DTSTART:20261109T120000Z (+ 120000Z).
-// Restituisce anche ora/minuti se presenti.
+// Handles DTSTART;VALUE=DATE:20261109 and DTSTART:20261109T120000Z
+// (+ optional trailing "Z").
+// Also returns hour/minute when present.
 bool parse_ics_datetime(const std::string& line,
                         int& year, int& month, int& day,
                         int& hour, int& minute, bool& has_time)
@@ -169,7 +173,7 @@ bool parse_ics_datetime(const std::string& line,
     hour = 0;
     minute = 0;
 
-    // "T" seguita da HHMMSS (eventualmente con "Z" finale)
+    // "T" followed by HHMMSS (optionally with a trailing "Z")
     if (value.size() >= 15 && (value[8] == 'T' || value[8] == 't')) {
         const std::string hhmmss = value.substr(9, 6);
         bool digits_ok = true;
@@ -285,7 +289,7 @@ std::string trim_copy(const std::string& s)
     return s.substr(first, last - first + 1);
 }
 
-// ---------- utilità calendario ----------
+// ---------- calendar helpers ----------
 
 bool is_leap(int year)
 {
@@ -300,7 +304,7 @@ int days_in_month(int year, int month) // month 1-12
     return mdays[month - 1];
 }
 
-// 0 = lunedì ... 6 = domenica
+// 0 = Monday ... 6 = Sunday
 int weekday_mon0(int year, int month, int day)
 {
     std::tm t{};
@@ -321,17 +325,17 @@ void local_today(int& year, int& month, int& day) // month 1-12
     day = lt.tm_mday;
 }
 
-// Colori del calendario, decisi dal tema CSS:
-// @define-color calendar_accent     ...  (oggi + cerchio di selezione)
-// @define-color calendar_event_day  ...  (numero dei giorni con eventi)
-// Fallback: theme_selected_bg_color, poi un viola fisso.
+// Calendar colours, decided by the CSS theme:
+// @define-color calendar_accent     ...  (today + selection ring)
+// @define-color calendar_event_day  ...  (number colour for days with events)
+// Fallback: theme_selected_bg_color, then a fixed purple.
 GdkRGBA calendar_accent(GtkStyleContext* sc)
 {
     GdkRGBA c;
     if (gtk_style_context_lookup_color(sc, "calendar_accent", &c) ||
         gtk_style_context_lookup_color(sc, "theme_selected_bg_color", &c))
         return c;
-    return {0.42, 0.29, 1.0, 1.0}; // viola di riserva, coerente col tema
+    return {0.42, 0.29, 1.0, 1.0}; // fallback purple, consistent with the theme
 }
 
 GdkRGBA calendar_event_day(GtkStyleContext* sc, const GdkRGBA& accent)
@@ -339,7 +343,7 @@ GdkRGBA calendar_event_day(GtkStyleContext* sc, const GdkRGBA& accent)
     GdkRGBA c;
     if (gtk_style_context_lookup_color(sc, "calendar_event_day", &c))
         return c;
-    return accent; // in assenza di definizione usa l'accento
+    return accent; // if undefined, use the accent
 }
 
 } // namespace
@@ -348,10 +352,10 @@ CalendarWidget* CalendarWidget::create()
 {
     auto* cw = new CalendarWidget{};
 
-    install_icon_css(); // icone bianche su tutti i calendar-icon-btn
+    install_icon_css(); // white icons on every calendar-icon-btn
 
     local_today(cw->view_year, cw->view_month, cw->selected_day);
-    --cw->view_month; // interno 0-11
+    --cw->view_month; // internal 0-11
 
     cw->container = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
     gtk_widget_set_name(cw->container, "calendar-box");
@@ -363,7 +367,7 @@ CalendarWidget* CalendarWidget::create()
     gtk_widget_set_halign(header, GTK_ALIGN_FILL);
     gtk_widget_set_hexpand(header, TRUE);
 
-    // --- navigazione mese, centrata ---
+    // --- month navigation, centred ---
     cw->btn_prev = make_icon_button("go-previous-symbolic", _("Previous month"));
     gtk_widget_set_size_request(cw->btn_prev, 28, 28);
     g_signal_connect(
@@ -390,7 +394,7 @@ CalendarWidget* CalendarWidget::create()
     gtk_box_pack_start(GTK_BOX(nav_box), cw->lbl_month, FALSE, FALSE, 0);
     gtk_box_pack_start(GTK_BOX(nav_box), cw->btn_next, FALSE, FALSE, 0);
 
-    // --- pulsanti in alto a destra: Calendars, Today, Refresh ---
+    // --- top-right buttons: Calendars, Today, Refresh ---
     GtkWidget* actions_right = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
     gtk_widget_set_valign(actions_right, GTK_ALIGN_CENTER);
 
@@ -421,7 +425,7 @@ CalendarWidget* CalendarWidget::create()
 
     gtk_box_pack_start(GTK_BOX(cw->container), header, FALSE, FALSE, 0);
 
-    // Griglia disegnata a mano: permette di colorare i giorni con eventi
+    // Hand-drawn grid: lets us colour the days that have events
     cw->grid = gtk_drawing_area_new();
     gtk_widget_set_name(cw->grid, "calendar-grid");
     gtk_widget_set_size_request(cw->grid, 250, 200);
@@ -439,7 +443,7 @@ CalendarWidget* CalendarWidget::create()
     gtk_widget_set_halign(cw->lbl_hint, GTK_ALIGN_CENTER);
     gtk_box_pack_start(GTK_BOX(cw->container), cw->lbl_hint, FALSE, FALSE, 0);
 
-    // Carica i calendari salvati da ~/.config/antix-sidebar/calendars.conf
+    // Load the calendars saved in ~/.config/antix-sidebar/calendars.conf
     cw->load_sources();
 
     cw->update_calendar();
@@ -485,7 +489,7 @@ void CalendarWidget::update_calendar()
     refresh_calendar_marks();
 }
 
-// ---------- persistenza sorgenti ICS ----------
+// ---------- ICS source persistence ----------
 
 void CalendarWidget::load_sources()
 {
@@ -535,7 +539,7 @@ void CalendarWidget::save_sources()
         GError* err = nullptr;
         g_file_set_contents(path.c_str(), data, static_cast<gssize>(len), &err);
         if (err) {
-            g_printerr("Calendar: salvataggio calendari fallito: %s\n",
+            g_printerr("Calendar: failed to save calendars: %s\n",
                        err->message);
             g_error_free(err);
         }
@@ -586,8 +590,8 @@ gpointer CalendarWidget::download_worker(gpointer data)
 
     CURL* curl = curl_easy_init();
     if (!curl) {
-        g_printerr("Calendar: impossibile inizializzare libcurl "
-                   "(curl_global_init è stato chiamato nel main?)\n");
+        g_printerr("Calendar: could not initialise libcurl "
+                   "(was curl_global_init called in main?)\n");
         g_idle_add(CalendarWidget::finish_download, task);
         return nullptr;
     }
@@ -612,11 +616,11 @@ gpointer CalendarWidget::download_worker(gpointer data)
         if (result == CURLE_OK &&
             response_code >= 200 &&
             response_code < 300) {
-            g_printerr("Calendar: scaricato '%s' (%zu byte)\n",
+            g_printerr("Calendar: downloaded '%s' (%zu bytes)\n",
                        source.second.c_str(), buffer.data.size());
             parse_ics(buffer.data, source.first, task->events);
         } else {
-            g_printerr("Calendar: FALLITO '%s' -> curl: %s, HTTP %ld\n",
+            g_printerr("Calendar: FAILED '%s' -> curl: %s, HTTP %ld\n",
                        source.second.c_str(),
                        curl_easy_strerror(result),
                        response_code);
@@ -637,7 +641,7 @@ gboolean CalendarWidget::finish_download(gpointer data)
     cw->download_in_progress = false;
     cw->refresh_calendar_marks();
 
-    g_printerr("Calendar: %zu eventi caricati\n", cw->events.size());
+    g_printerr("Calendar: %zu events loaded\n", cw->events.size());
 
     delete task;
     return G_SOURCE_REMOVE;
@@ -645,12 +649,12 @@ gboolean CalendarWidget::finish_download(gpointer data)
 
 void CalendarWidget::refresh_calendar_marks()
 {
-    // Niente più "marks" di GtkCalendar: basta ridisegnare la griglia
+    // No more GtkCalendar "marks": just redraw the grid
     if (grid)
         gtk_widget_queue_draw(grid);
 }
 
-// ---------- dialoghi ----------
+// ---------- dialogs ----------
 
 void CalendarWidget::show_events_dialog()
 {
@@ -666,11 +670,11 @@ void CalendarWidget::show_events_dialog()
         if (event.year == year && event.month == month && event.day == day)
             day_events.push_back(&event);
 
-    // Ordina per orario se disponibile, gli eventi a giornata intera in fondo
+    // Sort by time when available; all-day events go last
     std::sort(day_events.begin(), day_events.end(),
               [](const Event* a, const Event* b) {
                   if (a->has_time != b->has_time)
-                      return a->has_time; // false (tutto il giorno) dopo
+                      return a->has_time; // false (all-day) after
                   if (a->hour != b->hour)
                       return a->hour < b->hour;
                   return a->minute < b->minute;
@@ -720,7 +724,7 @@ void CalendarWidget::show_events_dialog()
         for (const Event* event : day_events) {
             GtkWidget* row = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
 
-            // Titolo: "HH:MM — Titolo" quando c'è l'orario
+            // Title: "HH:MM — Title" when a time is set
             char title_line[1024];
             if (event->has_time) {
                 g_snprintf(title_line, sizeof(title_line),
@@ -738,7 +742,7 @@ void CalendarWidget::show_events_dialog()
             gtk_widget_set_halign(lbl_title, GTK_ALIGN_FILL);
             gtk_box_pack_start(GTK_BOX(row), lbl_title, FALSE, FALSE, 0);
 
-            // Descrizione, in piccolo e attenuata
+            // Description, small and dimmed
             if (!event->description.empty()) {
                 GtkWidget* lbl_desc =
                     gtk_label_new(event->description.c_str());
@@ -756,7 +760,7 @@ void CalendarWidget::show_events_dialog()
                 gtk_box_pack_start(GTK_BOX(row), lbl_desc, FALSE, FALSE, 0);
             }
 
-            // Origine in piccolo sotto
+            // Source, small, underneath
             if (!event->source.empty()) {
                 GtkWidget* lbl_source =
                     gtk_label_new(event->source.c_str());
@@ -794,7 +798,7 @@ void CalendarWidget::on_remove_source_clicked(GtkButton*, gpointer data)
         const std::string removed_name = cw->sources[rd->index].name;
         cw->sources.erase(cw->sources.begin() + rd->index);
 
-        // Rimuovi anche gli eventi già scaricati da questa fonte
+        // Also drop the events already downloaded from this source
         cw->events.erase(
             std::remove_if(cw->events.begin(), cw->events.end(),
                            [&](const CalendarWidget::Event& e) {
@@ -806,8 +810,8 @@ void CalendarWidget::on_remove_source_clicked(GtkButton*, gpointer data)
         cw->refresh_calendar_marks();
     }
 
-    // NON distruggere il dialog qui: show_calendars_dialog() è dentro
-    // gtk_dialog_run(). Rispondi e lascia che sia lei a gestire la riapertura.
+    // Do NOT destroy the dialog here: show_calendars_dialog() is inside
+    // gtk_dialog_run(). Reply and let it handle the reopening.
     gtk_dialog_response(GTK_DIALOG(rd->dialog), GTK_RESPONSE_APPLY);
 }
 
@@ -861,7 +865,7 @@ void CalendarWidget::on_rename_source_clicked(GtkButton*, gpointer data)
             cw->sources[rd->index].name = name;
             cw->save_sources();
 
-            // Aggiorna al volo anche gli eventi già scaricati
+            // Update the already downloaded events on the fly
             for (auto& event : cw->events) {
                 if (event.source == old_name)
                     event.source = name;
@@ -894,14 +898,14 @@ void CalendarWidget::show_calendars_dialog()
     gtk_box_set_spacing(GTK_BOX(content), 6);
     gtk_container_set_border_width(GTK_CONTAINER(content), 12);
 
-    // Riga "+" in alto a destra della lista
+    // "+" row at the top right of the list
     GtkWidget* top_row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
 
     GtkWidget* add_btn =
         make_icon_button("list-add-symbolic", _("Add calendar"));
     auto* ad = static_cast<SourceRow*>(g_malloc(sizeof(SourceRow)));
     ad->cw = this;
-    ad->index = -1;         // non usato da questo handler
+    ad->index = -1;         // unused by this handler
     ad->dialog = dialog;
     g_signal_connect_data(
         add_btn, "clicked",
@@ -961,8 +965,8 @@ void CalendarWidget::show_calendars_dialog()
 
     gtk_widget_show_all(dialog);
 
-    // "Remove" e "+" rispondono APPLY: il sorgente è già stato aggiornato
-    // dal gestore del segnale, riapri la finestra aggiornata.
+    // "Remove" and "+" reply APPLY: the source is already updated by the
+    // signal handler, so reopen the refreshed window.
     const gint response = gtk_dialog_run(GTK_DIALOG(dialog));
     gtk_widget_destroy(dialog);
 
@@ -976,8 +980,8 @@ void CalendarWidget::on_calendars_clicked(GtkButton*, gpointer data)
     cw->show_calendars_dialog();
 }
 
-// Il "+" nella dialog calendari: apre la dialog di aggiunta,
-// poi riapre la lista aggiornata tramite la risposta APPLY.
+// The "+" in the calendars dialog: opens the add dialog, then reopens the
+// refreshed list via the APPLY response.
 void CalendarWidget::on_add_source_clicked(GtkButton*, gpointer data)
 {
     auto* rd = static_cast<SourceRow*>(data);
@@ -1059,7 +1063,7 @@ void CalendarWidget::on_add_calendar_clicked(GtkButton*, gpointer data)
     gtk_widget_destroy(dialog);
 }
 
-// ---------- navigazione ----------
+// ---------- navigation ----------
 
 void CalendarWidget::on_previous_clicked(GtkButton*, gpointer data)
 {
@@ -1100,7 +1104,7 @@ void CalendarWidget::on_today_clicked(GtkButton*, gpointer data)
     local_today(ty, tm, td);
 
     cw->view_year = ty;
-    cw->view_month = tm - 1; // interno 0-11
+    cw->view_month = tm - 1; // internal 0-11
     cw->selected_day = td;
 
     cw->update_calendar();
@@ -1109,12 +1113,12 @@ void CalendarWidget::on_today_clicked(GtkButton*, gpointer data)
 
 void CalendarWidget::on_refresh_clicked(GtkButton*, gpointer data)
 {
-    // Riescarica tutti i sorgenti; se un download è già in corso
-    // download_all_sources() esce senza fare nulla (guard interno)
+    // Reload all sources; if a download is already running
+    // download_all_sources() returns early (internal guard)
     static_cast<CalendarWidget*>(data)->download_all_sources();
 }
 
-// ---------- disegno griglia ----------
+// ---------- grid drawing ----------
 
 gboolean CalendarWidget::on_grid_draw(GtkWidget* widget, cairo_t* cr, gpointer data)
 {
@@ -1131,7 +1135,7 @@ gboolean CalendarWidget::on_grid_draw(GtkWidget* widget, cairo_t* cr, gpointer d
     GdkRGBA dim = fg;
     dim.alpha *= 0.35;
 
-    // Colori decisi dal tema CSS (@define-color nei file .css)
+    // Colours decided by the CSS theme (@define-color in the .css files)
     const GdkRGBA accent = calendar_accent(sc);
     const GdkRGBA event_color = calendar_event_day(sc, accent);
 
@@ -1140,7 +1144,7 @@ gboolean CalendarWidget::on_grid_draw(GtkWidget* widget, cairo_t* cr, gpointer d
     const double cell_w = (alloc.width - 2.0 * pad) / 7.0;
     const double cell_h = (alloc.height - header_h - pad) / 6.0;
 
-    // Riga dei giorni della settimana (solo l'iniziale: L M M G V S D)
+    // Weekday row (initial only: M T W T F S S)
     for (int i = 0; i < 7; ++i) {
         const std::string initial = weekday_initial(i);
         PangoLayout* l = gtk_widget_create_pango_layout(widget, initial.c_str());
@@ -1156,12 +1160,12 @@ gboolean CalendarWidget::on_grid_draw(GtkWidget* widget, cairo_t* cr, gpointer d
     const int offset = weekday_mon0(cw->view_year, cw->view_month + 1, 1);
     const int dim_month = days_in_month(cw->view_year, cw->view_month + 1);
 
-    int prev_month = cw->view_month;      // per i numeri dei giorni "grigi"
+    int prev_month = cw->view_month;      // for the "grey" day numbers
     int prev_year = cw->view_year;
     if (prev_month == 0) { prev_month = 12; --prev_year; }
     const int prev_days = days_in_month(prev_year, prev_month);
 
-    // Data odierna per l'evidenziazione
+    // Today's date for the highlight
     int ty, tm, td;
     local_today(ty, tm, td);
 
@@ -1207,7 +1211,7 @@ gboolean CalendarWidget::on_grid_draw(GtkWidget* widget, cairo_t* cr, gpointer d
 
         const double r = std::min(cell_w, cell_h) * 0.38;
 
-        // Oggi: cerchio pieno dietro il numero (il numero diventa bianco)
+        // Today: filled circle behind the number (the number turns white)
         if (is_today) {
             cairo_new_path(cr);
             cairo_set_source_rgba(cr, accent.red, accent.green,
@@ -1216,12 +1220,12 @@ gboolean CalendarWidget::on_grid_draw(GtkWidget* widget, cairo_t* cr, gpointer d
             cairo_fill(cr);
             text_color = {1.0, 1.0, 1.0, 1.0};
         } else if (has_event) {
-            // Giorno con eventi: numero colorato dal tema, nessun cerchio
+            // Day with events: number coloured by the theme, no circle
             text_color = event_color;
         }
 
-        // Giorno selezionato: anello vuoto attorno al numero
-        // (si sovrappone al cerchio pieno se oggi è anche selezionato)
+        // Selected day: empty ring around the number
+        // (overlaps the filled circle when today is also selected)
         if (is_sel) {
             cairo_new_path(cr);
             cairo_set_source_rgba(cr, accent.red, accent.green,

@@ -55,8 +55,8 @@ void saveCity(const std::string& city) {
 
     if (contents) {
         if (!g_file_set_contents(path.c_str(), contents, size, &error)) {
-            g_printerr("Errore salvataggio località: %s\n",
-                       error ? error->message : "errore sconosciuto");
+            g_printerr("Error saving location: %s\n",
+                       error ? error->message : "unknown error");
         }
     }
     g_free(contents);
@@ -110,7 +110,7 @@ std::string findIconPath(const char* filename) {
             }
         }
     }
-    g_printerr("Icona meteo non trovata: %s\n", filename);
+    g_printerr("Weather icon not found: %s\n", filename);
     return {};
 }
 
@@ -163,7 +163,7 @@ WeatherWidget* WeatherWidget::new_widget() {
     widget->current_city = loadCity();
     widget->status = WeatherWidget::Status::Waiting;
 
-    // ── Card esterna (stilizzata come #WeatherSidebar nel CSS) ──────────
+    // ── Outer card (styled like #WeatherSidebar in the CSS) ─────────────
     widget->container = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
     gtk_widget_set_name(widget->container, "WeatherSidebar");
     gtk_widget_set_margin_start(widget->container, 4);
@@ -171,7 +171,7 @@ WeatherWidget* WeatherWidget::new_widget() {
     gtk_widget_set_margin_top(widget->container, 4);
     gtk_widget_set_margin_bottom(widget->container, 4);
 
-    // ── 1) Header: "Meteo · <città>" a sinistra, icone a destra ──────────
+    // ── 1) Header: "Meteo · <city>" on the left, icons on the right ─────
     GtkWidget* header = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
     gtk_widget_set_name(header, "weather-header");
 
@@ -180,7 +180,7 @@ WeatherWidget* WeatherWidget::new_widget() {
     gtk_widget_set_halign(widget->lbl_title, GTK_ALIGN_START);
     gtk_label_set_ellipsize(GTK_LABEL(widget->lbl_title), PANGO_ELLIPSIZE_END);
 
-    // Cambio località: icona mirino/geolocalizzazione
+    // Change location: crosshair / geolocation icon
     widget->btn_city = gtk_button_new();
     gtk_widget_set_name(widget->btn_city, "weather-city-btn");
     gtk_widget_set_valign(widget->btn_city, GTK_ALIGN_CENTER);
@@ -191,7 +191,7 @@ WeatherWidget* WeatherWidget::new_widget() {
 
     gtk_widget_set_tooltip_text(widget->btn_city, _("Change location"));
 
-    // Aggiorna: icona refresh
+    // Refresh: refresh icon
     widget->btn_refresh = gtk_button_new();
     gtk_widget_set_name(widget->btn_refresh, "weather-refresh-btn");
     gtk_widget_set_valign(widget->btn_refresh, GTK_ALIGN_CENTER);
@@ -206,7 +206,7 @@ WeatherWidget* WeatherWidget::new_widget() {
     gtk_box_pack_end(GTK_BOX(header), widget->btn_refresh, FALSE, FALSE, 0);
     gtk_box_pack_end(GTK_BOX(header), widget->btn_city, FALSE, FALSE, 0);
 
-    // ── 2) Blocco centrale: icona grande a sx, dati a dx ────────────────
+    // ── 2) Main block: large icon on the left, data on the right ────────
     GtkWidget* content = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 16);
     gtk_widget_set_halign(content, GTK_ALIGN_CENTER);
 
@@ -244,17 +244,13 @@ WeatherWidget* WeatherWidget::new_widget() {
     gtk_box_pack_start(GTK_BOX(content), widget->lbl_emoji, FALSE, FALSE, 0);
     gtk_box_pack_start(GTK_BOX(content), info, TRUE, TRUE, 0);
 
-    // ── 3) Packing finale (rimossa riga città duplicata) ──────────────────
-    gtk_box_pack_start(GTK_BOX(widget->container), header, FALSE, FALSE, 0);
-    gtk_box_pack_start(GTK_BOX(widget->container), content, TRUE, TRUE, 4);
-
-    // ── Callback ──────────────────────────────────────────────────────────
+    // ── Callbacks ────────────────────────────────────────────────────────
     g_signal_connect(widget->btn_refresh, "clicked",
                      G_CALLBACK(onRefreshClicked), widget);
     g_signal_connect(widget->btn_city, "clicked",
                      G_CALLBACK(onCityClicked), widget);
 
-    // ── Packing finale ──────────────────────────────────────────────────
+    // ── Final packing (header and content are packed exactly once) ───────
     gtk_box_pack_start(GTK_BOX(widget->container), header, FALSE, FALSE, 0);
     gtk_box_pack_start(GTK_BOX(widget->container), content, TRUE, TRUE, 4);
 
@@ -265,15 +261,15 @@ WeatherWidget* WeatherWidget::new_widget() {
     return widget;
 }
 
-// ── Titolo header: "Meteo" + nome città ────────────────────────────────────
-// L'helper riescrive lbl_title con la città corrente; così basta chiamarlo
-// da new_widget(), set_city() e refresh() per tenerlo sempre aggiornato.
+// ── Header title: "Meteo" + city name ──────────────────────────────────────
+// The helper rewrites lbl_title with the current city, so calling it from
+// new_widget(), set_city() and refresh() keeps the label always up to date.
 void WeatherWidget::update_header_title() {
     if (!lbl_title)
         return;
 
-    // Escape del nome città: evita che caratteri come "&" o "<"
-    // rompano il markup Pango
+    // Escape the city name so characters like "&" or "<" cannot break
+    // the Pango markup
     gchar* escaped_city = g_markup_escape_text(current_city.c_str(), -1);
     gchar* markup = g_markup_printf_escaped("<b>%s</b>  ·  %s",
                                             _("Meteo"), escaped_city);
@@ -282,21 +278,24 @@ void WeatherWidget::update_header_title() {
     g_free(escaped_city);
 }
 
-// ── Temperatura grande + riga max/min ───────────────────────────────────────
+// ── Large temperature + hi/lo row ───────────────────────────────────────────
 void WeatherWidget::render_temperature_labels() {
     if (lbl_temp) {
         if (status == Status::Weather) {
-            gtk_label_set_text(GTK_LABEL(lbl_temp),
-                               g_strdup_printf("%d°C", static_cast<int>(last_temp)));
+            char buf[32];
+            g_snprintf(buf, sizeof(buf), "%d°C",
+                       static_cast<int>(last_temp));
+            gtk_label_set_text(GTK_LABEL(lbl_temp), buf);
         } else {
             gtk_label_set_text(GTK_LABEL(lbl_temp), _("-- °C"));
         }
     }
     if (lbl_hi_lo) {
         if (status == Status::Weather && has_hi_lo) {
-            gtk_label_set_markup(
-                GTK_LABEL(lbl_hi_lo),
-                g_strdup_printf("↑ %.0f°C   ↓ %.0f°C", temp_hi, temp_lo));
+            char buf[64];
+            g_snprintf(buf, sizeof(buf), "↑ %.0f°C   ↓ %.0f°C",
+                       temp_hi, temp_lo);
+            gtk_label_set_markup(GTK_LABEL(lbl_hi_lo), buf);
             gtk_widget_set_visible(lbl_hi_lo, TRUE);
         } else {
             gtk_widget_set_visible(lbl_hi_lo, FALSE);
@@ -304,7 +303,7 @@ void WeatherWidget::render_temperature_labels() {
     }
 }
 
-// ── Stato dell'etichetta condizione ─────────────────────────────────────────
+// ── Condition label state ───────────────────────────────────────────────────
 void WeatherWidget::render_status_label() {
     if (!lbl_condition)
         return;
@@ -335,12 +334,12 @@ void WeatherWidget::render_status_label() {
     }
 }
 
-// ── Lingua ───────────────────────────────────────────────────────────────────
+// ── Language ────────────────────────────────────────────────────────────────
 void WeatherWidget::set_language(const std::string& lang)
 {
     language = lang;
 
-    update_header_title();   // al posto del vecchio g_strdup_printf("<b>%s</b>", _("Meteo"))
+    update_header_title();   // replaces the old g_strdup_printf("<b>%s</b>", _("Meteo"))
 
     if (btn_refresh)
         gtk_widget_set_tooltip_text(btn_refresh, _("Refresh"));
@@ -352,7 +351,7 @@ void WeatherWidget::set_language(const std::string& lang)
     render_temperature_labels();
 }
 
-// ── Icona in base alla condizione ────────────────────────────────────────────
+// ── Icon based on the condition ─────────────────────────────────────────────
 void WeatherWidget::set_weather_icon(const std::string& condition) {
     if (!lbl_emoji) return;
     const std::string c = toLowerAscii(condition);
@@ -380,7 +379,7 @@ void WeatherWidget::set_weather_icon(const std::string& condition) {
     }
 }
 
-// ── Cambio località ──────────────────────────────────────────────────────────
+// ── Change location ─────────────────────────────────────────────────────────
 void WeatherWidget::set_city(const char* city) {
     if (!city || !*city) return;
 
@@ -390,7 +389,7 @@ void WeatherWidget::set_city(const char* city) {
     refresh();
 }
 
-// ── Aggiornamento dati ───────────────────────────────────────────────────────
+// ── Data refresh ────────────────────────────────────────────────────────────
 void WeatherWidget::refresh() {
     update_header_title();
 
@@ -459,7 +458,7 @@ void WeatherWidget::refresh() {
         });
 }
 
-// ── Rilascio risorse ─────────────────────────────────────────────────────────
+// ── Release resources ───────────────────────────────────────────────────────
 void WeatherWidget::free_resources() {
     if (alive) {
         alive->store(false, std::memory_order_release);
@@ -480,4 +479,3 @@ void WeatherWidget::free_resources() {
     lbl_condition = nullptr;
     lbl_emoji = nullptr;
 }
-

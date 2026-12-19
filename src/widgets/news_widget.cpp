@@ -15,7 +15,7 @@
 #define _(s) dgettext("antix-sidebar", s)
 
 struct NewsWidget::SharedState {
-    NewsWidget* widget = nullptr; // Accesso solo dal main thread GTK
+    NewsWidget* widget = nullptr; // Accessed only from the GTK main thread
     std::atomic<bool> fetching{false};
 };
 
@@ -245,13 +245,11 @@ NewsWidget* NewsWidget::create()
 
     self->refresh_button = gtk_button_new();
 
-GtkWidget* refresh_icon = gtk_image_new_from_icon_name(
-    "view-refresh-symbolic",
-    GTK_ICON_SIZE_BUTTON);
+    GtkWidget* refresh_icon = gtk_image_new_from_icon_name(
+        "view-refresh-symbolic",
+        GTK_ICON_SIZE_BUTTON);
 
-gtk_button_set_image(GTK_BUTTON(self->refresh_button), refresh_icon);
-gtk_widget_set_name(self->refresh_button, "news-refresh-btn");
-
+    gtk_button_set_image(GTK_BUTTON(self->refresh_button), refresh_icon);
     gtk_widget_set_name(self->refresh_button, "news-refresh-btn");
     gtk_widget_set_tooltip_text(
         self->refresh_button,
@@ -316,15 +314,17 @@ void NewsWidget::set_language(const std::string& lang)
     if (lbl_title)
         gtk_label_set_text(GTK_LABEL(lbl_title), _("News"));
 
-    if (more_button)
+    if (more_button) {
         gtk_button_set_label(
             GTK_BUTTON(more_button),
             _("More news ›"));
+    }
 
-    if (refresh_button)
+    if (refresh_button) {
         gtk_widget_set_tooltip_text(
             refresh_button,
             _("Refresh news"));
+    }
 }
 
 void NewsWidget::on_refresh_clicked(GtkButton*, gpointer data)
@@ -392,7 +392,7 @@ void NewsWidget::on_fetch_complete(
     auto* result_items = static_cast<std::vector<NewsItem>*>(
         g_task_propagate_pointer(G_TASK(result), &error));
 
-    // g_task_propagate_pointer transfiere la propiedad al llamador.
+    // g_task_propagate_pointer() transfers ownership to the caller.
     std::unique_ptr<std::vector<NewsItem>> items(result_items);
 
     if (context->state->widget && items)

@@ -15,15 +15,19 @@ private:
     ~AudioControlWidget() = default;
 
     static gboolean on_update_tick(gpointer data);
+    static void on_map(GtkWidget*, gpointer data);
+    static void on_unmap(GtkWidget*, gpointer data);
     static void on_play_pause_clicked(GtkButton*, gpointer data);
     static void on_previous_clicked(GtkButton*, gpointer data);
     static void on_next_clicked(GtkButton*, gpointer data);
     static void on_stop_clicked(GtkButton*, gpointer data);
     static void on_volume_changed(GtkRange*, gpointer data);
 
-    static void run_playerctl(const char* command);
-    static std::string read_playerctl(const char* command);
+    static void run_playerctl(const char* action);
+    std::string read_playerctl_metadata();
 
+    void schedule_timer(guint interval_seconds);
+    void stop_timer();
     void update();
 
     GtkWidget* container = nullptr;
@@ -41,7 +45,10 @@ private:
     GtkWidget* lbl_volume = nullptr;
 
     guint update_timer_id = 0;
+    guint current_interval_sec = 0;
     bool alive = true;
+    bool playerctl_available = true;
+    double last_fraction = -1.0;
 
     std::string language = "it";
     std::string last_title;

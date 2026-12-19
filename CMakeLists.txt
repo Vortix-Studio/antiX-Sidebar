@@ -64,7 +64,7 @@ find_program(MSGFMT_EXECUTABLE msgfmt REQUIRED)
 find_program(XGETTEXT_EXECUTABLE xgettext REQUIRED)
 
 # Lingue disponibili
-set(LANGUAGES "it" "fr" "de" "es" "pt" "nl" "pl" "ru")
+set(LANGUAGES "it" "fr" "de" "es" "pt" "nl" "pl" "ru" "ja" "uk")
 
 # Estrazione delle stringhe traducibili dal codice sorgente
 add_custom_target(update-pot
@@ -181,9 +181,12 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/icons")
     )
 endif()
 
-if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/icon.svg")
-    install(FILES icon.svg
-        DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps"
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/antix-sidebar.png")
+    install(FILES antix-sidebar.png
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/48x48/apps"
+    )
+    install(FILES antix-sidebar.png
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/pixmaps"
     )
 endif()
 

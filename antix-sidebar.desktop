@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=antiX Sidebar
+Comment=Sidebar with calendar, weather, news, and audio controls
+Exec=antix-sidebar
+Icon=antix-sidebar
+Terminal=false
+Categories=Utility;

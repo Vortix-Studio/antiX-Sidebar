@@ -1,3 +1,5 @@
+[![Build and Test](https://github.com/Vortix-Studio/antiX-Sidebar/actions/workflows/build.yml/badge.svg)](https://github.com/Vortix-Studio/antiX-Sidebar/actions/workflows/build.yml)
+
 # antiX Sidebar
 
 <p align="center">

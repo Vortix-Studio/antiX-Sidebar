@@ -14,6 +14,11 @@ A sidebar for **antiX Linux**, written in **C++ / GTK3**. It docks on the left s
 | 📰 News | BBC World RSS feed with clickable headlines and a link to more articles |
 | 🎵 Audio | MPRIS controls via **playerctl**: play/pause, stop, previous/next track, volume, and track progress |
 
+## Trailer
+[![antiX Sidebar video](https://img.youtube.com/vi/ozeiBH_3gcg/0.jpg)](https://www.youtube.com/watch?v=ozeiBH_3gcg)
+
+[▶ Watch video on YouTube](https://www.youtube.com/watch?v=ozeiBH_3gcg)
+
 ## Main features
 
 - **Always on top:** keeps the window above others (`_NET_WM_STATE_ABOVE`), with a periodic check every 30 seconds.

@@ -1,8 +1,8 @@
-# Global Highlighter
+# antiX Sidebar
 
-[![Build and Test](https://github.com/Vortix-Studio/Highlighter/actions/workflows/build.yml/badge.svg)](https://github.com/Vortix-Studio/Highlighter/actions/workflows/build.yml)
-![License](https://img.shields.io/github/license/Vortix-Studio/Highlighter)
-![Latest Release](https://img.shields.io/github/v/release/Vortix-Studio/Highlighter)
+[![Build and Test](https://github.com/Vortix-Studio/antiX-Sidebar/actions/workflows/build.yml/badge.svg)](https://github.com/Vortix-Studio/antiX-Sidebar/actions/workflows/build.yml) ![License](https://img.shields.io/github/license/Vortix-Studio/antix-Sidebar)
+![Latest Release](https://img.shields.io/github/v/release/Vortix-Studio/antix-Sidebar
+)
 
 <p align="center">
   <img src="img/logo3.png" alt="antiX Sidebar" width="360">
